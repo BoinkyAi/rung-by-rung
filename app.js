@@ -11,8 +11,7 @@
   const WARM = {}; D.WARMUPS.forEach(w => { WARM[w.id] = w; });
   const COOL = {}; D.COOLDOWNS.forEach(c => { COOL[c.id] = c; });
   const FOOT = {}; (D.FOOTCARE || []).forEach(f => { FOOT[f.id] = f; });
-  const MORNING = (D.FOOTCARE || []).filter(f => f.morning).map(f => f.id);
-  const PLAN_V = 4;
+  const PLAN_V = 5;
   let MIGRATED = false;
 
   const EQUIP = [
@@ -50,6 +49,8 @@
     density: { label: "Density day", note: "Moves are paired (A1/A2). Alternate them with about 60 seconds of rest." }
   };
   const FALLBACK = { pull: "row", dip: "push", hspush: "push" };
+  /* cool-down items that repeat a mobility-path step */
+  const MOB_DUP = { "deep-squat-hold": "c-squat", "ladder-hamstring-stretch": "c-hamstring", "shoulder-opener": "c-shoulder" };
 
   /* ---------------- state ---------------- */
   const KEY = "rungbyrung.v1";
@@ -229,11 +230,11 @@
 
     const mob = pickForTrack("mobility");
     const warm = chooseWarm(skills, mains.concat(abs, extra), cfg.warm, rng);
-    const cool = chooseCool(cfg.cool, rng, []);
-    const foot = s.footcare ? chooseFoot(cfg.foot, rng) : [];
+    const cool = chooseCool(cfg.cool, rng, mob && MOB_DUP[mob.ex.id] ? [MOB_DUP[mob.ex.id]] : []);
+    const foot = s.footcare ? chooseFoot(1, rng) : [];
     const fin = (s.minutes >= 50 || (s.minutes > 20 && rng() < 0.5)) ? chooseFinisher(mains, rng) : null;
     return { v: PLAN_V, date: dateStr, kind: "train", key: P.key, name: P.name, style, minutes: s.minutes, skills, mains, abs, extra, bal, calf,
-      mob: mob ? { slot: "mob", track: "mobility", ex: mob.ex.id } : null, warm, cool, foot, morning: !!s.footcare, fin, notes };
+      mob: mob ? { slot: "mob", track: "mobility", ex: mob.ex.id } : null, warm, cool, foot, fin, notes };
   }
   function downNote(pick) {
     const w = pick.wanted;
@@ -261,7 +262,6 @@
     const avail = w => (!w.ladder || eq.ladder || ((w.id === "w-hang" || w.id === "w-scap-pull") && eq.bar)) && (!w.equip || eq[w.equip]) && !(foot && w.impact);
     const starts = ["w-walkpad", "w-jacks", "w-march"];
     const must = [eq.walkpad ? "w-walkpad" : (foot ? "w-march" : "w-jacks")];
-    if (foot) must.push("w-ankles");
     if (has(["push", "hspush", "dip", "handstand", "planche", "flag", "core", "abs"])) must.push("w-wrists");
     if (has(["pull", "row", "frontlever", "backlever", "muscleup", "flag"]) && avail(WARM["w-hang"])) must.push("w-hang");
     if (has(["squat", "hinge", "glutes"])) must.push(eq.ladder ? (rng() < 0.5 ? "w-squat-sway" : "w-leg-swings") : "w-good-morning");
@@ -276,17 +276,9 @@
     return shuffled(pool, rng).slice(0, count).map(c => c.id);
   }
   function chooseFoot(count, rng) {
-    /* at least one calf stretch (stairs or ladder first), then the bent-knee stretch or foot work */
+    /* one calf stretch a day, rotating between the stair dip, the ladder dip and the wall lean (whatever the house has) */
     const eq = S.settings.equip;
-    const pool = D.FOOTCARE.filter(f => !f.morning && (!f.equip || eq[f.equip]));
-    const calf = pool.filter(f => f.kind === "calf"), sol = pool.find(f => f.kind === "soleus");
-    const kit = calf.filter(f => f.equip);
-    const first = shuffled(kit.length ? kit : calf, rng)[0];
-    const footw = shuffled(pool.filter(f => f.kind === "foot"), rng);
-    const next = (count >= 3 || rng() < 0.5) ? [sol].concat(footw) : footw.concat([sol]);
-    const out = first ? [first.id] : [];
-    next.filter(Boolean).forEach(f => { if (out.length < count && !out.includes(f.id)) out.push(f.id); });
-    return out;
+    return shuffled(D.FOOTCARE.filter(f => !f.equip || eq[f.equip]), rng).slice(0, count).map(f => f.id);
   }
   function chooseFinisher(mains, rng) {
     const opts = [];
@@ -304,13 +296,13 @@
   function recoveryPlan(dateStr, rng) {
     const s = S.settings, mob = pickForTrack("mobility");
     const balP = s.equip.slackboard ? pickForTrack("balance") : null;
-    const cool = chooseCool(2, rng, ["c-walkpad"]);
-    const foot = s.footcare ? chooseFoot(3, rng) : [];
+    const cool = chooseCool(2, rng, ["c-walkpad"].concat(mob && MOB_DUP[mob.ex.id] ? [MOB_DUP[mob.ex.id]] : []));
+    const foot = s.footcare ? chooseFoot(1, rng) : [];
     const pull = pickForTrack("pull") || pickForTrack("row");
     return { v: PLAN_V, date: dateStr, kind: "recovery", key: "R", name: "Recovery & mobility", minutes: 20,
       mob: mob ? { slot: "mob", track: "mobility", ex: mob.ex.id } : null,
       bal: balP ? { slot: "b-balance", track: "balance", ex: balP.ex.id } : null,
-      cool, foot, morning: !!s.footcare, skills: [], mains: [], abs: [], extra: [], warm: [], fin: null, notes: [],
+      cool, foot, skills: [], mains: [], abs: [], extra: [], warm: [], fin: null, notes: [],
       gtg: pull ? pull.ex.id : null };
   }
   function planFor(dateStr) {
@@ -501,12 +493,6 @@
     if (isPast && !logged) h += '<div class="notes"><div>Nothing logged on this day. This is what the plan would have been.</div></div>';
     if (dateStr > today) h += '<div class="notes"><div>Preview — the exact moves follow your levels on the day.</div></div>';
 
-    if (plan.morning) {
-      h += sectionHead("Morning foot care", "before your first steps out of bed · " + '<a href="#" data-act="demo" data-vid="75JvDlvGF_s" data-box="iv-morning">why it helps (video)</a>');
-      h += '<div class="inline-video demo wide" id="iv-morning" hidden></div>';
-      h += '<div class="checklist">' + MORNING.map(id => checkItem(Object.assign({}, FOOT[id], { id: "am-" + id }), dateStr, dr)).join("") + "</div>";
-    }
-
     if (plan.kind === "recovery") {
       h += sectionHead("Recovery flow", "≈ 20 min, easy");
       h += '<div class="checklist">' + (S.settings.equip.walkpad
@@ -514,7 +500,7 @@
         : checkItem({ id: "r-walk", name: "Walk", dose: "20 min", how: "Easy pace, outside if you can, in supportive shoes." }, dateStr, dr)) + "</div>";
       if (plan.bal) { h += sectionHead("Balance", "slackboard next to the ladder"); h += exCard(plan, plan.bal, dateStr, dr); }
       if (plan.mob) { h += sectionHead("Mobility", "on the ladder"); h += exCard(plan, plan.mob, dateStr, dr); }
-      if ((plan.foot || []).length) h += sectionHead("Calves & feet", "plantar fasciitis care") + '<div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
+      if ((plan.foot || []).length) h += sectionHead("Calf stretch", "heel dip or wall lean") + '<div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
       h += sectionHead("Stretch & core", "") + '<div class="checklist">' + plan.cool.map(id => checkItem(COOL[id], dateStr, dr)).join("") +
         checkItem({ id: "r-core", name: "Easy core", dose: "2 × 20 s hollow hold or plank", how: "Gentle, nowhere near failure.", vid: "LlDNef_Ztsc" }, dateStr, dr) + "</div>";
       if (plan.gtg) { const g = EX[plan.gtg]; h += '<div class="callout"><b>Optional — grease the groove:</b> 3–5 easy sets of <a href="#/ex/' + g.id + '">' + esc(g.name) + "</a> spread through the day, about half of your best. Never to failure.</div>"; }
@@ -548,7 +534,7 @@
     }
     h += sectionHead("Cool-down", "mobility on the ladder");
     if (plan.mob) h += exCard(plan, plan.mob, dateStr, dr);
-    if ((plan.foot || []).length) h += '<h3 class="subsec">Calf & foot stretches <span class="sub">plantar fasciitis care</span></h3><div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
+    if ((plan.foot || []).length) h += '<h3 class="subsec">Calf stretch <span class="sub">heel dip or wall lean</span></h3><div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
     h += '<div class="checklist">' + plan.cool.map(id => checkItem(COOL[id], dateStr, dr)).join("") + "</div>";
     h += '<div class="finish"><button class="btn primary big" data-act="finish" data-date="' + dateStr + '">' + (logged && logged.finished ? "✓ Workout saved — view summary" : "Finish workout") + "</button>" +
       '<p class="muted small">Sets are saved as you tap them. Finishing adds the summary and counts the day.</p></div>';
@@ -758,9 +744,9 @@
       "<h2>How it works</h2><p>Every movement has a <b>path</b>: an ordered list of steps from easy to elite. Push-ups, handstand push-ups, dips, rows, pull-ups, squats, hamstrings and core are your eight strength paths. Abs, glutes, calves &amp; feet and slackboard balance are add-on paths that show up in every workout. Handstand, human flag, front lever, back lever, planche and muscle-up are skill paths, and ladder mobility runs through every cool-down. Each step also sits on one of seven <b>levels</b>, from Foundations to Mastery.</p>" +
       "<p>You can be on different steps on different paths — that is normal. The <b>Today</b> tab builds a fresh workout every day from the step you're on in each path, your equipment, your training days and the time you have. Every move has a photo — tap it for a demo video.</p>" +
       "<h2>Moving up</h2><ul><li>Every step has a target, e.g. <b>3 × 10</b>. Each session the app aims one rep (or a few seconds) above what you did last time.</li><li>When you hit the target on every set with clean form, a <b>Move up</b> button appears. Tap it and the next step shows up in your next workout.</li><li>Stuck? Finish sets with the easier step, slow the lowering down to 3–5 seconds, or tap <b>Easier</b> for the day. Plateaus of a few weeks are normal on the harder steps.</li><li>Not sure where you are? <a href=\"#/start\">Find your level</a>, or open any move and tap <b>Make this my current step</b>.</li></ul>" +
-      "<h2>The daily plan</h2><ul><li><b>Order</b>: morning foot care (if it's on) → warm-up → slackboard balance → skill → strength → abs &amp; core → glutes &amp; calves → cool-down with ladder mobility and calf stretches.</li><li><b>Training days</b> rotate: with up to three days a week you get Full body A, B and C; with four or more you get Push &amp; legs, Pull &amp; core, and Skills &amp; full body.</li><li><b>Strength day</b>: long rests, cleanest reps. <b>Volume day</b>: an extra back-off set. <b>Density day</b>: moves in pairs (A1/A2) to get more done in less time. Abs, glutes and calves fit into your rests between strength sets.</li><li><b>Rest days</b> get a 20-minute recovery flow: walking pad, slackboard, ladder mobility and foot care. Doing it adds to your streak; skipping it never breaks one — only a missed training day does.</li><li>Tap a set when you finish it (tap again to change the number). Holds have a timer. The rest timer starts by itself and beeps when it's time to go.</li></ul>" +
-      "<h2>Plantar fasciitis care</h2><p>With <b>plantar fasciitis care</b> switched on (Settings), every day includes:</p><ul><li><b>Morning foot care</b> before your first steps: the plantar fascia stretch, a towel calf stretch and ankle circles. Mornings are when the heel usually hurts most.</li><li><b>Calf and arch stretches</b> in every cool-down — on the stairs, the bottom rung of the ladder or a wall — plus foot rolling and towel scrunches.</li><li><b>Calf strength every other training day</b> on the Calves &amp; Feet path, building up to slow, heavy single-leg calf raises with a towel under the toes — the exercise used in plantar fasciitis research.</li><li><b>No jumping</b> in the warm-ups: the walking pad or marching replaces jumping jacks.</li></ul><p>Stretch to a strong pull, never sharp pain. If your heel is worse the next morning, go back a step on the Calves &amp; Feet path. Supportive shoes on hard floors and on the walking pad help. If it isn't getting better within a few weeks, see a physiotherapist or doctor.</p>" +
-      '<div class="vgrid">' + videoBlock("75JvDlvGF_s", "plantar fasciitis morning routine", false) + videoBlock("Tx2Of1T1zI4", "plantar fascia heel raise", false) + "</div>" +
+      "<h2>The daily plan</h2><ul><li><b>Order</b>: warm-up → slackboard balance → skill → strength → abs &amp; core → glutes &amp; calves → cool-down with ladder mobility and a calf stretch.</li><li><b>Training days</b> rotate: with up to three days a week you get Full body A, B and C; with four or more you get Push &amp; legs, Pull &amp; core, and Skills &amp; full body.</li><li><b>Strength day</b>: long rests, cleanest reps. <b>Volume day</b>: an extra back-off set. <b>Density day</b>: moves in pairs (A1/A2) to get more done in less time. Abs, glutes and calves fit into your rests between strength sets.</li><li><b>Rest days</b> get a 20-minute recovery flow: walking pad, slackboard, ladder mobility and a calf stretch. Doing it adds to your streak; skipping it never breaks one — only a missed training day does.</li><li>Tap a set when you finish it (tap again to change the number). Holds have a timer. The rest timer starts by itself and beeps when it's time to go.</li></ul>" +
+      "<h2>Calf stretch for plantar fasciitis</h2><p>With <b>Daily calf stretch</b> on (Settings), every cool-down and rest day has one simple calf stretch, rotating between a <b>heel dip on a stair</b>, a <b>heel dip on the ladder's bottom rung</b> and a <b>lean against the wall</b>. Calf raises come every other training day, and the warm-ups skip jumping (the walking pad replaces jumping jacks). Stretch to a strong pull, never sharp pain, and see a physiotherapist or doctor if your heel isn't improving.</p>" +
+      '<div class="vgrid">' + videoBlock("8G7Ktur20Eo", "stair calf stretch", false) + videoBlock("dEJgPRgsnnY", "wall calf stretch", false) + "</div>" +
       "<h2>Your Swedish ladder</h2><ul><li><b>Anchor it properly.</b> Bolt it into wall studs or masonry with the hardware it came with, and check the bolts every few months. Everything you do here — hangs, flags, Nordic curls, ring work — pulls on those anchors.</li><li><b>The rungs are a progression scale.</b> Count rungs from the bottom and write down which one you use: one rung lower for incline push-ups and rows, one rung higher for decline push-ups and elevated pikes.</li><li><b>Leave room.</b> Human flags need about 2 m of clear wall to the side of the ladder; leg raises and pike push-ups need space in front; muscle-ups need a ceiling far above the bar, which almost never exists indoors.</li><li><b>Tall?</b> If your feet touch the floor when you hang, bend your knees or hold your legs in front of you (an L-hang adds core work).</li><li>Wooden rungs get slippery — a little chalk helps your grip.</li></ul>" +
       "<h2>Rings &amp; dip bar on your ladder</h2><ul><li><b>Rings</b> hang from the ladder's pull-up bar; change the strap length for each move: almost touching the floor for knee tucks and pikes, knee to hip height for fallouts, waist height for rows, chest height for dips and support holds.</li><li><b>The dip-bar attachment</b> gives you support holds, dips, L-sits and V-sits, and with your back to the ladder it becomes a captain's chair for knee raises.</li><li><b>Clearance:</b> skin the cat, German hangs and back levers swing your legs behind you — rings on a wall ladder are usually too close to the wall for them, so check you have about 1.5 m clear.</li></ul>" +
       '<div class="vgrid">' + videoBlock("oSTJr6iIt-I", "Swedish ladder exercises", false) + videoBlock("RR87YKGoW54", "Stall bars strength flexibility skills", false) + "</div>" +
@@ -780,7 +766,7 @@
       '</div><p class="muted small">' + s.days.length + " days a week. " + (s.days.length <= 3 ? "Full body A/B/C rotation." : "Push / pull / skills rotation.") + " Other days are recovery days.</p></fieldset>";
     h += '<fieldset><legend>Session length</legend><div class="seg">' + [20, 35, 50].map(m => '<button class="' + (s.minutes === m ? "on" : "") + '" data-act="minutes" data-m="' + m + '">' + m + " min</button>").join("") + "</div></fieldset>";
     h += '<fieldset><legend>Equipment</legend>' + EQUIP.map(q => '<label class="cb"><input type="checkbox" data-act="equip" data-k="' + q.k + '"' + (s.equip[q.k] ? " checked" : "") + "> " + esc(q.label) + "</label>").join("") + "</fieldset>";
-    h += '<fieldset><legend>Plantar fasciitis care</legend><label class="cb"><input type="checkbox" data-act="footcare"' + (s.footcare ? " checked" : "") + '> Daily calf &amp; foot routine</label><p class="muted small">Adds a 3-move morning routine, calf and arch stretches to every cool-down and recovery day, calf strength every other training day, and swaps jumping out of the warm-ups.</p></fieldset>';
+    h += '<fieldset><legend>Calf stretch (plantar fasciitis)</legend><label class="cb"><input type="checkbox" data-act="footcare"' + (s.footcare ? " checked" : "") + '> Daily calf stretch</label><p class="muted small">One calf stretch in every cool-down and on rest days — a heel dip on a stair or the ladder\'s bottom rung, or a lean against the wall. Also keeps calf raises every other training day and jumping out of the warm-ups.</p></fieldset>';
     h += '<fieldset><legend>Skill goals</legend><p class="muted small">Your daily skill block rotates through these.</p>' + SKILLS.map(t => {
       const cur = currentEx(t), lock = !reqMet(cur) ? " — unlocks at " + reqText(cur) : (!equipOk(cur) ? " — needs " + needsText(cur) : "");
       return '<label class="cb"><input type="checkbox" data-act="goalcb" data-t="' + t + '"' + ((s.goals || []).includes(t) ? " checked" : "") + "> " + esc(TRACK[t].name) + '<span class="muted small">' + esc(lock) + "</span></label>";

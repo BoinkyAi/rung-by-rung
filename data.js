@@ -1850,17 +1850,11 @@ window.RBR_DATA = (function () {
     { id: "c-walkpad", name: "Easy walk on the walking pad", dose: "5 min", equip: "walkpad", how: "Slow pace to bring your heart rate down.", vid: "1fbUlzz2zfY" }
   ];
 
-  /* Plantar fasciitis care: stretches and foot work. "morning" items make up the before-your-first-steps routine. */
+  /* Plantar fasciitis care, kept simple: ONE calf stretch a day — heel dip on a stair or the ladder, or a wall lean. */
   const FOOTCARE = [
-    { id: "f-plantar", name: "Plantar fascia stretch", dose: "10 × 10 s per foot", morning: true, how: "Sit, cross one ankle over the other knee and pull your toes back toward your shin until you feel the stretch along the arch.", vid: "A6xAC0RGGaQ" },
-    { id: "f-towel-calf", name: "Towel calf stretch", dose: "3 × 30 s per leg", morning: true, how: "Sit with your leg straight, loop a towel around the ball of your foot and pull gently toward you.", vid: "6ifswsHkwlA" },
-    { id: "f-ankle", name: "Ankle circles & pumps", dose: "30 s per foot", morning: true, how: "Circle each ankle both ways, then point and flex your feet before you stand up.", vid: "mzTQGYGI0Ng" },
-    { id: "f-stair-calf", name: "Stair calf stretch (straight knee)", dose: "3 × 30 s per leg", kind: "calf", equip: "stairs", how: "Ball of the foot on a stair edge, hold the rail and let the heel sink below the step with the knee straight.", vid: "8G7Ktur20Eo" },
-    { id: "f-stair-soleus", name: "Stair calf stretch (bent knee)", dose: "3 × 30 s per leg", kind: "soleus", equip: "stairs", how: "Same position, then bend the knee a little to move the stretch into the lower calf.", vid: "si9ZbZ9XVlk" },
-    { id: "f-ladder-calf", name: "Ladder calf stretch", dose: "3 × 30 s per leg", kind: "calf", equip: "ladder", ladder: true, how: "Ball of your foot on the bottom rung, heel on the floor; hold a chest-height rung and lean your hips toward the ladder.", vid: "dEJgPRgsnnY" },
-    { id: "f-wall-calf", name: "Wall calf stretch", dose: "3 × 30 s per leg", kind: "calf", how: "Hands on the wall, one foot back with the heel down and knee straight; then bend that knee for the lower calf.", vid: "dEJgPRgsnnY" },
-    { id: "f-roll", name: "Foot roll", dose: "1–2 min per foot", kind: "foot", how: "Roll your arch over a frozen water bottle or a ball with gentle pressure.", vid: "YeC1TQeOA8Y" },
-    { id: "f-scrunch", name: "Towel scrunches", dose: "2 × 30 s per foot", kind: "foot", how: "Seated, pull a towel toward you by scrunching your toes — strengthens the small muscles of the arch.", vid: "dVDMUuWtX00" }
+    { id: "f-stair-dip", name: "Stair heel dip (calf stretch)", dose: "3 × 30 s per leg", kind: "calf", equip: "stairs", how: "Stand on a stair edge on the ball of your foot, hold the rail and let the heel dip below the step, knee straight.", vid: "8G7Ktur20Eo" },
+    { id: "f-ladder-dip", name: "Ladder heel dip (calf stretch)", dose: "3 × 30 s per leg", kind: "calf", equip: "ladder", ladder: true, how: "Stand on the bottom rung on the balls of your feet, hold a rung at chest height and let your heels dip below the rung.", vid: "8G7Ktur20Eo" },
+    { id: "f-wall-calf", name: "Wall lean calf stretch", dose: "3 × 30 s per leg", kind: "calf", how: "Hands on the wall, one foot back with the heel down and the knee straight, then lean in.", vid: "dEJgPRgsnnY" }
   ];
 
   return { TIERS, TRACKS, EX, WARMUPS, COOLDOWNS, FOOTCARE };
