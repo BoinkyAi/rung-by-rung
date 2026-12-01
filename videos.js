@@ -435,9 +435,229 @@ window.RBR_VIDEOS = {
 "t": "STAND TO STAND BRIDGE: Tutorial",
 "c": "Hybrid Calisthenics"
 },
+"GbSC02oU3To": {
+"t": "How to Do a Dead Bug: A Guide from Physical Therapists",
+"c": "Hinge Health"
+},
+"fhrkw1aaP8k": {
+"t": "Lower Ab Exercise Mistakes (REVERSE CRUNCH!)",
+"c": "ATHLEAN-X™"
+},
+"hbsljZvfp6E": {
+"t": "Hollow Rock Guide | How To, Benefits, and Mistakes",
+"c": "BarBend"
+},
+"711U6NbJRmc": {
+"t": "How to do captain's chair leg raises - Andy Frisch",
+"c": "Nutrient Health"
+},
+"X59_4RrU_aA": {
+"t": "How to Do a Windshield Wiper | Ab Workout",
+"c": "Howcast"
+},
+"5fXigLFz4BM": {
+"t": "Ring Plank Knee Tucks",
+"c": "GrowFormance"
+},
+"3Y55VgF39Rk": {
+"t": "Ring Rollout",
+"c": "The Sustainable Training Method"
+},
+"QI12tWV-AC8": {
+"t": "Hanging Oblique Raise Breakdown",
+"c": "Functional Bodybuilding"
+},
+"trtGdF5WSvk": {
+"t": "Bulletproof Your Abs With Rings",
+"c": "FitnessFAQs"
+},
+"q3rkq3H5230": {
+"t": "How to Windshield Wipers on the Bar? | Windshield Wipers Abs Exercise Tutorial",
+"c": "JustCalisthenics"
+},
+"EG5_gXcfozw": {
+"t": "How To Do The Clamshell Exercise - Kinetic Sports Rehab",
+"c": "Tangelo - Seattle Chiropractor + Rehab"
+},
+"pn2EZjEE_ZU": {
+"t": "How to Do：STANDING GLUTE KICKBACKS",
+"c": "Leap Fitness"
+},
+"msfdrPWJ-9o": {
+"t": "Glute Bridge March",
+"c": "Performance Course"
+},
+"-rDiQXjeXO0": {
+"t": "Foolproof Guide to Side Lying Hip Abduction",
+"c": "[P]rehab"
+},
+"1hiWQ7pehjQ": {
+"t": "Wellness Wednesday: Build your stair climbing power with step-ups",
+"c": "Mayo Clinic"
+},
+"uDicPfk8k2o": {
+"t": "Exercises For At Home Workouts | Couch Supported Hip Thrust",
+"c": "Rinaldi Performance"
+},
+"3KKVWOATE-Q": {
+"t": "Single Leg Bodyweight Hip Thrust",
+"c": "Functional Bodybuilding"
+},
+"dcl4LwjtHRw": {
+"t": "Skater Squat progressions",
+"c": "Girls Gone Strong | Women's Health & Fitness"
+},
+"3PIjhyzF3DI": {
+"t": "Deficit Rear Lunges (Glute Focused)",
+"c": "Die Tryin Company"
+},
+"9svtEV4vkp0": {
+"t": "Hip Airplane Exercise For Improved Balance, Mobility, And Glute Med Strength",
+"c": "Dr. Carl Baird"
+},
+"CtyIVeJH6lI": {
+"t": "You're Doing Calf Raises WRONG | The Correct Way Taught By Physical Therapist",
+"c": "Rehab and Revive"
+},
+"jfKTT_hr8bk": {
+"t": "Calf raises two legs step",
+"c": "Rehab My Patient"
+},
+"Ovzq9hlKOSk": {
+"t": "Calf raises one leg step",
+"c": "Rehab My Patient"
+},
+"3tc0lN_bW5o": {
+"t": "Eccentric Heel Drop (achilles strengthening and mobility)",
+"c": "Black Bear Physical Therapy "
+},
+"Tx2Of1T1zI4": {
+"t": "Plantar Fascia Heel Raise: High Load Strength Training for Plantar Fasciitis | Fasciopathy",
+"c": "E3 Rehab"
+},
+"_Rxtp-1JoM4": {
+"t": "How to do the strengthening programme from Rathleff 2014: To reduce plantar fasciitis disability.",
+"c": "Globalsportscare"
+},
+"IsEbNu8jjTg": {
+"t": "Getting Started with the Single Line SlackBoard | GIBBON",
+"c": "GIBBON SlackBoards and SlackLines"
+},
+"qjV_UTtCJkE": {
+"t": "How To Do The Single Leg Balance on The SlackBoard Balance Board | Foundational Video #1",
+"c": "GIBBON SlackBoards and SlackLines"
+},
+"z7fOHCoW2yI": {
+"t": "Single Line SlackBoard Exercise | Split squat",
+"c": "GIBBON SlackBoards and SlackLines"
+},
+"lX5UqQE6PKk": {
+"t": "Single Line SlackBoard Exercise | Lateral Squat",
+"c": "GIBBON SlackBoards and SlackLines"
+},
+"ACq3d9nPBhM": {
+"t": "Balance Challenge - The Magic Minute",
+"c": "GIBBON SlackBoards and SlackLines"
+},
+"uMzkQqSN8zo": {
+"t": "How to Use a SlackBoard for Balance and Strength",
+"c": "ACL Strong"
+},
+"1fbUlzz2zfY": {
+"t": "What you should know before buying a walking pad (treadmills)",
+"c": "GoTechGeek"
+},
+"uLVt6u15L98": {
+"t": "How to do a Jumping Jack  | Proper Form & Technique | NASM",
+"c": "National Academy of Sports Medicine (NASM)"
+},
+"Ac8M_Osjy6s": {
+"t": "Marching in Place",
+"c": "A Pocket Full of Exercise"
+},
+"mzTQGYGI0Ng": {
+"t": "Ankle Circles - Ask Doctor Jo",
+"c": "AskDoctorJo"
+},
+"UVMEnIaY8aU": {
+"t": "Arm Circles Exercise",
+"c": "Sworkit"
+},
+"LIVJZZyZ2qM": {
+"t": "Cat - Cow Stretch",
+"c": "Dr. Dawn"
+},
+"4-OTUubpEMU": {
+"t": "How to Do：STANDING HIP CIRCLE",
+"c": "Leap Fitness"
+},
 "5OWbZ9Oxz0E": {
 "t": "5 Minute Calisthenics Wrist Stretching Routine - Follow Along!",
 "c": "STRIQfit"
+},
+"NKekqeudgWs": {
+"t": "Scap Push ups",
+"c": "The Active Life"
+},
+"no_ZdiJsLu4": {
+"t": "Build Hanging From Zero! Great for beginners!",
+"c": "Tom Morrison"
+},
+"kCoCVLZvI8E": {
+"t": "Scap Pull ups",
+"c": "The Active Life"
+},
+"Z1JuTFnh8-k": {
+"t": "Deep Squat Weight Shifting",
+"c": "Backcountry Physical Therapy"
+},
+"difYoBtZi2s": {
+"t": "How To Do Leg Swings",
+"c": "PureGym"
+},
+"nczH_7m1TnI": {
+"t": "Body Weight Good Mornings",
+"c": "Crossfit CDA"
+},
+"QiKl5UoiG5c": {
+"t": "Couch Stretch for Hip Flexors",
+"c": "Movement Enhanced"
+},
+"_ZX_zTOBgp8": {
+"t": "How to do a Child's Pose Stretch | Proper Form & Technique | NASM",
+"c": "National Academy of Sports Medicine (NASM)"
+},
+"n6RbW2LtdFs": {
+"t": "Box Breathing – 1 minute in length",
+"c": "Dr. Lisa Belanger"
+},
+"A6xAC0RGGaQ": {
+"t": "Plantar Fascia Stretch | Plantar Fasciitis",
+"c": "Physiotutors"
+},
+"6ifswsHkwlA": {
+"t": "Calf Stretch in Long Sitting - Ask Doctor Jo",
+"c": "AskDoctorJo"
+},
+"8G7Ktur20Eo": {
+"t": "Stair Stretch Demo - BRBJ Foot & Ankle",
+"c": "EmergeOrtho: Blue Ridge Region"
+},
+"si9ZbZ9XVlk": {
+"t": "Soleus muscle calf wall stretch (knee bent)",
+"c": "ReShape Physical Therapy"
+},
+"dEJgPRgsnnY": {
+"t": "Gastroc and Soleus Calf Stretching",
+"c": "[P]rehab"
+},
+"YeC1TQeOA8Y": {
+"t": "Frozen Water Bottle Roll",
+"c": "In2it Medical"
+},
+"dVDMUuWtX00": {
+"t": "Foot & Ankle Exercise: Towel Toe Curls",
+"c": "stoneclinicPT"
 },
 "oSTJr6iIt-I": {
 "t": "Must Try Exercises for Stall Bars, Wall Bars and Swedish Ladder",
@@ -450,5 +670,13 @@ window.RBR_VIDEOS = {
 "1i7RnRCvC2E": {
 "t": "5 Minute Warm Up for Calisthenics | Beginner Friendly",
 "c": "Tom Peto Training"
+},
+"75JvDlvGF_s": {
+"t": "The 5 Things Anyone With Plantar Fasciitis Should Do Every Morning",
+"c": "Bob & Brad"
+},
+"jmWa_7mTrag": {
+"t": "How To Get Started Exercise Series on the SlackBoard 1-Line",
+"c": "GIBBON SlackBoards and SlackLines"
 }
 };
