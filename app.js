@@ -392,6 +392,17 @@
     } catch (e) { /* audio not available */ }
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
+  /* short tick for the get-ready count-in */
+  function blip(freq, dur) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime;
+      o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) { /* audio not available */ }
+  }
+  const GET_READY = 3; /* seconds to get into position before a hold timer starts counting */
   function stopTimer() { if (timer) { clearInterval(timer.int); timer = null; } const b = $("#timerbar"); b.hidden = true; b.className = "timerbar"; }
   function startRest(sec, label) {
     stopTimer();
@@ -401,8 +412,9 @@
   }
   function startHold(dateStr, slot, label) {
     stopTimer();
-    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ignore */ }
-    timer = { kind: "hold", start: Date.now(), dateStr, slot, label, int: setInterval(tick, 200) };
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { /* ignore */ }
+    timer = { kind: "hold", start: Date.now() + GET_READY * 1000, ready: GET_READY, dateStr, slot, label, int: setInterval(tick, 100) };
+    blip(660, 0.12);
     tick();
   }
   function tick() {
@@ -422,7 +434,16 @@
       b.innerHTML = '<span class="tb-label">Rest ' + esc(timer.label || "") + '</span><span class="tb-time">' + fmtSecs(left) + '</span>' +
         '<button class="tb-btn" data-act="timer-add">+15 s</button><button class="tb-btn" data-act="timer-close" aria-label="Skip rest">Skip</button>';
     } else if (timer.kind === "hold") {
-      const el = (Date.now() - timer.start) / 1000;
+      const now = Date.now();
+      if (now < timer.start) {
+        const left = Math.ceil((timer.start - now) / 1000);
+        if (left !== timer.ready) { timer.ready = left; blip(660, 0.12); }
+        b.className = "timerbar ready";
+        b.innerHTML = '<span class="tb-label">Get into position · ' + esc(timer.label) + '</span><span class="tb-time">' + left + '</span><button class="tb-btn" data-act="timer-close">Cancel</button>';
+        return;
+      }
+      if (!timer.went) { timer.went = true; blip(990, 0.35); if (navigator.vibrate) navigator.vibrate(150); }
+      const el = (now - timer.start) / 1000;
       b.className = "timerbar hold";
       b.innerHTML = '<span class="tb-label">Hold · ' + esc(timer.label) + '</span><span class="tb-time">' + el.toFixed(1) + ' s</span>' +
         '<button class="tb-btn primary" data-act="hold-stop">Stop &amp; log</button><button class="tb-btn" data-act="timer-close">Cancel</button>';
@@ -792,7 +813,7 @@
       "<h2>How it works</h2><p>Every movement has a <b>path</b>: an ordered list of steps from easy to elite. Push-ups, handstand push-ups, dips, rows, pull-ups, squats, hamstrings and core are your eight strength paths. Abs, glutes, calves &amp; feet and slackboard balance are add-on paths that show up in every workout. Handstand, human flag, front lever, back lever, planche and muscle-up are skill paths, and ladder mobility runs through every cool-down. Each step also sits on one of seven <b>levels</b>, from Foundations to Mastery.</p>" +
       "<p>You can be on different steps on different paths — that is normal. The <b>Today</b> tab builds a fresh workout every day from the step you're on in each path, your equipment, your training days and the time you have. Every move has a photo — tap it for a demo video.</p>" +
       "<h2>Moving up</h2><ul><li>Every step has a target, e.g. <b>3 × 10</b>. Each session the app aims one rep (or a few seconds) above what you did last time.</li><li>When you hit the target on every set with clean form, a <b>Move up</b> button appears. Tap it and the next step shows up in your next workout.</li><li>Stuck? Finish sets with the easier step, slow the lowering down to 3–5 seconds, or tap <b>Easier</b> for the day. Plateaus of a few weeks are normal on the harder steps.</li><li>Not sure where you are? <a href=\"#/start\">Find your level</a>, or open any move and tap <b>Make this my current step</b>.</li></ul>" +
-      "<h2>The daily plan</h2><ul><li><b>Order</b>: warm-up → slackboard balance → skill → strength → abs &amp; core → glutes &amp; calves → cool-down with ladder mobility and a calf stretch.</li><li><b>Training days</b> rotate: with up to three days a week you get Full body A, B and C; with four or more you get Push &amp; legs, Pull &amp; core, and Skills &amp; full body.</li><li><b>Strength day</b>: long rests, cleanest reps. <b>Volume day</b>: an extra back-off set. <b>Density day</b>: moves in pairs (A1/A2) to get more done in less time. Abs, glutes and calves fit into your rests between strength sets.</li><li><b>Rest days</b> get a 20-minute recovery flow: walking pad, slackboard, ladder mobility and a calf stretch. Doing it adds to your streak; skipping it never breaks one — only a missed training day does.</li><li>Tap a set when you finish it (tap again to change the number). Holds have a timer. The rest timer starts by itself and beeps when it's time to go.</li></ul>" +
+      "<h2>The daily plan</h2><ul><li><b>Order</b>: warm-up → slackboard balance → skill → strength → abs &amp; core → glutes &amp; calves → cool-down with ladder mobility and a calf stretch.</li><li><b>Training days</b> rotate: with up to three days a week you get Full body A, B and C; with four or more you get Push &amp; legs, Pull &amp; core, and Skills &amp; full body.</li><li><b>Strength day</b>: long rests, cleanest reps. <b>Volume day</b>: an extra back-off set. <b>Density day</b>: moves in pairs (A1/A2) to get more done in less time. Abs, glutes and calves fit into your rests between strength sets.</li><li><b>Rest days</b> get a 20-minute recovery flow: walking pad, slackboard, ladder mobility and a calf stretch. Doing it adds to your streak; skipping it never breaks one — only a missed training day does.</li><li>Tap a set when you finish it (tap again to change the number). Holds have a timer: it gives you 3 seconds to get into position, then counts up. The rest timer starts by itself and beeps when it's time to go.</li></ul>" +
       "<h2>Calf stretch for plantar fasciitis</h2><p>With <b>Daily calf stretch</b> on (Settings), every cool-down and rest day has one simple calf stretch, rotating between a <b>heel dip on a stair</b>, a <b>heel dip on the ladder's bottom rung</b> and a <b>lean against the wall</b>. Calf raises come every other training day, and the warm-ups skip jumping (the walking pad replaces jumping jacks). Stretch to a strong pull, never sharp pain, and see a physiotherapist or doctor if your heel isn't improving.</p>" +
       '<div class="vgrid">' + videoBlock("8G7Ktur20Eo", "stair calf stretch", false) + videoBlock("dEJgPRgsnnY", "wall calf stretch", false) + "</div>" +
       "<h2>Your Swedish ladder</h2><ul><li><b>Anchor it properly.</b> Bolt it into wall studs or masonry with the hardware it came with, and check the bolts every few months. Everything you do here — hangs, flags, Nordic curls, ring work — pulls on those anchors.</li><li><b>The rungs are a progression scale.</b> Count rungs from the bottom and write down which one you use: one rung lower for incline push-ups and rows, one rung higher for decline push-ups and elevated pikes.</li><li><b>Leave room.</b> Human flags need about 2 m of clear wall to the side of the ladder; leg raises and pike push-ups need space in front; muscle-ups need a ceiling far above the bar, which almost never exists indoors.</li><li><b>Tall?</b> If your feet touch the floor when you hang, bend your knees or hold your legs in front of you (an L-hang adds core work).</li><li>Wooden rungs get slippery — a little chalk helps your grip.</li></ul>" +
@@ -939,6 +960,7 @@
       case "hold": { const plan = planFor(dateStr), c = cards(plan).find(x => x.slot === t.dataset.slot); startHold(dateStr, t.dataset.slot, effEx(dateStr, c).name); break; }
       case "hold-stop": {
         if (!timer || timer.kind !== "hold") break;
+        if (Date.now() < timer.start) { stopTimer(); break; }
         const secs = Math.round((Date.now() - timer.start) / 1000), d = timer.dateStr, slot = timer.slot;
         stopTimer(); freeze(d);
         const plan = planFor(d), c = cards(plan).find(x => x.slot === slot), e = effEx(d, c), n = setsFor(plan, c, e);

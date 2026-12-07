@@ -338,3 +338,7 @@ h3.subsec .sub { font-size: .82rem; color: var(--muted); font-weight: 600; }
 .secdone .secname { flex: 1; font-weight: 750; font-size: 1.05rem; }
 .linkbtn.fold { display: block; margin: -6px 0 8px; font-size: .85rem; }
 .foldbtn { flex: none; align-self: center; background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+
+/* hold timer count-in: 3 s to get into position */
+.timerbar.ready { background: var(--wood); color: var(--bg); }
+.timerbar.ready .tb-time { font-size: 1.6rem; min-width: 1.4em; text-align: center; }
