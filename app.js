@@ -403,17 +403,37 @@
     } catch (e) { /* audio not available */ }
   }
   const GET_READY = 3; /* seconds to get into position before a hold timer starts counting */
-  function stopTimer() { if (timer) { clearInterval(timer.int); timer = null; } const b = $("#timerbar"); b.hidden = true; b.className = "timerbar"; }
+  /* Keep the screen on while any timer runs (Screen Wake Lock API), and take it back when the page returns to view. */
+  let wakeLock = null, wakePending = false, wakeTipShown = false;
+  function wakeTip() {
+    if (wakeTipShown) return; wakeTipShown = true;
+    toast("If the screen still turns off: Settings › Display & Brightness › Auto-Lock › Never while you train (Low Power Mode also forces it off).");
+  }
+  function keepAwake(on) {
+    if (!on) { if (wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); } return; }
+    if (wakeLock || wakePending) return;
+    if (!("wakeLock" in navigator)) { wakeTip(); return; }
+    wakePending = true;
+    navigator.wakeLock.request("screen").then(w => {
+      wakePending = false;
+      if (!timer) { w.release().catch(() => {}); return; }
+      wakeLock = w; w.addEventListener("release", () => { if (wakeLock === w) wakeLock = null; });
+    }).catch(() => { wakePending = false; wakeTip(); });
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && timer && timer.kind !== "done") keepAwake(true); });
+  function stopTimer() { if (timer) { clearInterval(timer.int); timer = null; } const b = $("#timerbar"); b.hidden = true; b.className = "timerbar"; keepAwake(false); }
   function startRest(sec, label) {
     stopTimer();
     const end = Date.now() + sec * 1000;
     timer = { kind: "rest", end, label, int: setInterval(tick, 250) };
+    keepAwake(true);
     tick();
   }
   function startHold(dateStr, slot, label) {
     stopTimer();
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) { /* ignore */ }
     timer = { kind: "hold", start: Date.now() + GET_READY * 1000, ready: GET_READY, dateStr, slot, label, int: setInterval(tick, 100) };
+    keepAwake(true);
     blip(660, 0.12);
     tick();
   }
