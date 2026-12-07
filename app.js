@@ -487,6 +487,31 @@
   }
 
   /* ---------------- TODAY ---------------- */
+  /* Finished items fold to one line so what is left stands out. Tap a folded line to open it again.
+     Display only: nothing is saved, so plans, sets and ticks are untouched. */
+  const openDone = new Set();
+  function cardDone(plan, c, dateStr) {
+    const dr = S.drafts[dateStr]; if (!dr) return false;
+    const e = effEx(dateStr, c), n = setsFor(plan, c, e), vals = (dr.sets || {})[c.slot] || [];
+    for (let k = 0; k < n; k++) if (vals[k] == null) return false;
+    if (c.backoff && (((dr.sets || {})[c.slot + "-bo"] || [])[0] == null)) return false;
+    return n > 0;
+  }
+  function levelPending(plan, c, dateStr) {
+    const dr = S.drafts[dateStr] || {}, e = effEx(dateStr, c);
+    return !!goalHit(plan, c, dateStr) && !(dr.levelUps || []).includes(e.id) && idxOf(e.id) === lvl(e.track);
+  }
+  function cardItem(plan, c, dateStr, dr) { return { done: cardDone(plan, c, dateStr), pending: levelPending(plan, c, dateStr), html: exCard(plan, c, dateStr, dr) }; }
+  function checkEntry(w, dateStr, dr) { return { done: !!(dr.check && dr.check[w.id]), pending: false, html: checkItem(w, dateStr, dr) }; }
+  function group(items, wrap, head) { return { done: items.every(x => x.done), pending: items.some(x => x.pending), html: (head || "") + '<div class="' + wrap + '">' + items.map(x => x.html).join("") + "</div>" }; }
+  function section(dateStr, key, title, sub, items, wrap, pre) {
+    items = items.filter(Boolean);
+    const total = items.length, all = total > 0 && items.every(x => x.done) && !items.some(x => x.pending), k = dateStr + "|sec|" + key;
+    if (all && !openDone.has(k))
+      return '<button class="secdone" data-act="toggle-done" data-key="' + esc(k) + '" aria-expanded="false"><span class="dtick">✓</span><span class="secname">' + esc(title) + '</span><span class="dsum">' + (total === 1 ? "done" : "all done") + '</span><span class="dchev" aria-hidden="true">▸</span></button>';
+    const body = items.map(x => x.html).join("");
+    return sectionHead(title, sub) + (all ? '<button class="linkbtn fold" data-act="toggle-done" data-key="' + esc(k) + '">Fold this section ▴</button>' : "") + (pre || "") + (wrap ? '<div class="' + wrap + '">' + body + "</div>" : body);
+  }
   function viewToday(dateStr) {
     const today = todayStr(), plan = planFor(dateStr), dr = S.drafts[dateStr] || { sets: {}, check: {}, levelUps: [] };
     const logged = S.log[dateStr];
@@ -511,60 +536,53 @@
     if (dateStr > today) h += '<div class="notes"><div>Preview — the exact moves follow your levels on the day.</div></div>';
 
     if (plan.kind === "recovery") {
-      h += sectionHead("Recovery flow", "≈ 20 min, easy");
-      h += '<div class="checklist">' + (S.settings.equip.walkpad
-        ? checkItem({ id: "r-walk", name: "Walking pad", dose: "20–30 min, easy pace", how: "Supportive shoes, relaxed pace — keep it pain-free.", vid: "1fbUlzz2zfY" }, dateStr, dr)
-        : checkItem({ id: "r-walk", name: "Walk", dose: "20 min", how: "Easy pace, outside if you can, in supportive shoes." }, dateStr, dr)) + "</div>";
-      if (plan.bal) { h += sectionHead("Balance", "slackboard next to the ladder"); h += exCard(plan, plan.bal, dateStr, dr); }
-      if (plan.mob) { h += sectionHead("Mobility", "on the ladder"); h += exCard(plan, plan.mob, dateStr, dr); }
-      if ((plan.foot || []).length) h += sectionHead("Calf stretch", "heel dip or wall lean") + '<div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
-      h += sectionHead("Stretch & core", "") + '<div class="checklist">' + plan.cool.map(id => checkItem(COOL[id], dateStr, dr)).join("") +
-        checkItem({ id: "r-core", name: "Easy core", dose: "2 × 20 s hollow hold or plank", how: "Gentle, nowhere near failure.", vid: "LlDNef_Ztsc" }, dateStr, dr) + "</div>";
+      const walkItem = S.settings.equip.walkpad
+        ? { id: "r-walk", name: "Walking pad", dose: "20–30 min, easy pace", how: "Supportive shoes, relaxed pace — keep it pain-free.", vid: "1fbUlzz2zfY" }
+        : { id: "r-walk", name: "Walk", dose: "20 min", how: "Easy pace, outside if you can, in supportive shoes." };
+      h += section(dateStr, "rwalk", "Recovery flow", "≈ 20 min, easy", [checkEntry(walkItem, dateStr, dr)], "checklist");
+      if (plan.bal) h += section(dateStr, "bal", "Balance", "slackboard next to the ladder", [cardItem(plan, plan.bal, dateStr, dr)]);
+      if (plan.mob) h += section(dateStr, "mob", "Mobility", "on the ladder", [cardItem(plan, plan.mob, dateStr, dr)]);
+      if ((plan.foot || []).length) h += section(dateStr, "foot", "Calf stretch", "heel dip or wall lean", plan.foot.map(id => checkEntry(FOOT[id], dateStr, dr)), "checklist");
+      h += section(dateStr, "cool", "Stretch & core", "", plan.cool.map(id => checkEntry(COOL[id], dateStr, dr)).concat([checkEntry({ id: "r-core", name: "Easy core", dose: "2 × 20 s hollow hold or plank", how: "Gentle, nowhere near failure.", vid: "LlDNef_Ztsc" }, dateStr, dr)]), "checklist");
       if (plan.gtg) { const g = EX[plan.gtg]; h += '<div class="callout"><b>Optional — grease the groove:</b> 3–5 easy sets of <a href="#/ex/' + g.id + '">' + esc(g.name) + "</a> spread through the day, about half of your best. Never to failure.</div>"; }
       h += '<div class="finish"><button class="btn primary big" data-act="finish" data-date="' + dateStr + '">' + (logged && logged.finished ? "✓ Recovery done" : "Mark recovery done") + "</button></div>";
       return h;
     }
 
-    h += sectionHead("Warm-up", "≈ " + Math.max(3, plan.warm.length) + " min" + ' · <a href="#" data-act="demo" data-vid="1i7RnRCvC2E" data-box="iv-warmall">follow-along video</a>');
-    h += '<div class="inline-video demo wide" id="iv-warmall" hidden></div>';
-    h += '<div class="checklist">' + plan.warm.map(id => checkItem(WARM[id], dateStr, dr)).join("") + "</div>";
-    if (plan.bal) { h += sectionHead("Balance", "3–4 min on the slackboard, next to the ladder"); h += exCard(plan, plan.bal, dateStr, dr); }
-    if (plan.skills.length) {
-      h += sectionHead(plan.skills.length > 1 ? "Skills" : "Skill", "practise fresh, stop before form breaks");
-      plan.skills.forEach(c => { h += exCard(plan, c, dateStr, dr); });
-    }
-    h += sectionHead("Strength", plan.style === "density" ? "alternate each pair" : "");
-    plan.mains.forEach(c => { h += exCard(plan, c, dateStr, dr); });
-    if ((plan.abs || []).length) {
-      h += sectionHead("Abs & core", "do these in your strength rests to save time");
-      plan.abs.forEach(c => { h += exCard(plan, c, dateStr, dr); });
-    }
+    h += section(dateStr, "warm", "Warm-up", "≈ " + Math.max(3, plan.warm.length) + " min" + ' · <a href="#" data-act="demo" data-vid="1i7RnRCvC2E" data-box="iv-warmall">follow-along video</a>',
+      plan.warm.map(id => checkEntry(WARM[id], dateStr, dr)), "checklist", '<div class="inline-video demo wide" id="iv-warmall" hidden></div>');
+    if (plan.bal) h += section(dateStr, "bal", "Balance", "3–4 min on the slackboard, next to the ladder", [cardItem(plan, plan.bal, dateStr, dr)]);
+    if (plan.skills.length) h += section(dateStr, "skills", plan.skills.length > 1 ? "Skills" : "Skill", "practise fresh, stop before form breaks", plan.skills.map(c => cardItem(plan, c, dateStr, dr)));
+    h += section(dateStr, "strength", "Strength", plan.style === "density" ? "alternate each pair" : "", plan.mains.map(c => cardItem(plan, c, dateStr, dr)));
+    if ((plan.abs || []).length) h += section(dateStr, "abs", "Abs & core", "do these in your strength rests to save time", plan.abs.map(c => cardItem(plan, c, dateStr, dr)));
     if ((plan.extra || []).length) {
       const hasCalf = plan.extra.some(c => c.track === "calves"), hasGl = plan.extra.some(c => c.track === "glutes");
-      h += sectionHead(hasCalf && hasGl ? "Glutes & calves" : (hasCalf ? "Calves" : "Glutes"), hasCalf ? "calf strength every other day — plantar-fascia friendly" : "slot these into your rests too");
-      plan.extra.forEach(c => { h += exCard(plan, c, dateStr, dr); });
+      h += section(dateStr, "extra", hasCalf && hasGl ? "Glutes & calves" : (hasCalf ? "Calves" : "Glutes"), hasCalf ? "calf strength every other day — plantar-fascia friendly" : "slot these into your rests too", plan.extra.map(c => cardItem(plan, c, dateStr, dr)));
     }
     if (plan.fin) {
-      h += sectionHead("Finisher", "optional");
       const f = plan.fin;
-      h += '<div class="checklist">' + checkItem({ id: f.id, name: f.title, dose: "", how: f.text, link: f.ex, vid: f.vid }, dateStr, dr) + "</div>";
+      h += section(dateStr, "fin", "Finisher", "optional", [checkEntry({ id: f.id, name: f.title, dose: "", how: f.text, link: f.ex, vid: f.vid }, dateStr, dr)], "checklist");
     }
-    h += sectionHead("Cool-down", "mobility on the ladder");
-    if (plan.mob) h += exCard(plan, plan.mob, dateStr, dr);
-    if ((plan.foot || []).length) h += '<h3 class="subsec">Calf stretch <span class="sub">heel dip or wall lean</span></h3><div class="checklist">' + plan.foot.map(id => checkItem(FOOT[id], dateStr, dr)).join("") + "</div>";
-    h += '<div class="checklist">' + plan.cool.map(id => checkItem(COOL[id], dateStr, dr)).join("") + "</div>";
+    h += section(dateStr, "cool", "Cool-down", "mobility on the ladder", [
+      plan.mob ? cardItem(plan, plan.mob, dateStr, dr) : null,
+      (plan.foot || []).length ? group(plan.foot.map(id => checkEntry(FOOT[id], dateStr, dr)), "checklist", '<h3 class="subsec">Calf stretch <span class="sub">heel dip or wall lean</span></h3>') : null,
+      plan.cool.length ? group(plan.cool.map(id => checkEntry(COOL[id], dateStr, dr)), "checklist") : null]);
     h += '<div class="finish"><button class="btn primary big" data-act="finish" data-date="' + dateStr + '">' + (logged && logged.finished ? "✓ Workout saved — view summary" : "Finish workout") + "</button>" +
       '<p class="muted small">Sets are saved as you tap them. Finishing adds the summary and counts the day.</p></div>';
     return h;
   }
   function sectionHead(t, sub) { return '<h2 class="sec">' + esc(t) + (sub ? ' <span class="sub">' + sub + "</span>" : "") + "</h2>"; }
   function checkItem(w, dateStr, dr) {
-    const on = !!(dr.check && dr.check[w.id]);
+    const on = !!(dr.check && dr.check[w.id]), dkey = dateStr + "|" + w.id;
+    if (on && !openDone.has(dkey))
+      return '<div class="check on folded"><button class="cbox" data-act="check" data-date="' + dateStr + '" data-id="' + esc(w.id) + '" aria-pressed="true" aria-label="Mark ' + esc(w.name) + ' not done">✓</button>' +
+        '<button class="dline" data-act="toggle-done" data-key="' + esc(dkey) + '" aria-expanded="false" aria-label="' + esc(w.name) + ', done. Show details"><span class="dname">' + esc(w.name) + '</span><span class="dchev" aria-hidden="true">▸</span></button></div>';
     const box = "iv-" + w.id;
     return '<div class="check' + (on ? " on" : "") + '"><button class="cbox" data-act="check" data-date="' + dateStr + '" data-id="' + esc(w.id) + '" aria-pressed="' + on + '" aria-label="Mark ' + esc(w.name) + ' done">' + (on ? "✓" : "") + "</button>" +
       (w.vid ? '<button class="cthumb" data-act="demo" data-vid="' + esc(w.vid) + '" data-box="' + box + '" aria-label="Show a demo of ' + esc(w.name) + '"><img loading="lazy" src="' + thumb(w.vid) + '" alt=""><span class="wplay">▶</span></button>' : "") +
       '<div class="cbody"><div class="cname">' + (w.ladder ? '<span class="lad" title="Swedish ladder">🪜</span> ' : "") + esc(w.name) + (w.dose ? ' <span class="dose">' + esc(w.dose) + "</span>" : "") + "</div>" +
       (w.how ? '<div class="chow">' + esc(w.how) + (w.link ? ' <a href="#/ex/' + w.link + '">How to</a>' : "") + "</div>" : "") + "</div>" +
+      (on ? '<button class="foldbtn" data-act="toggle-done" data-key="' + esc(dkey) + '" aria-label="Fold">▴</button>' : "") +
       (w.vid ? '<div class="inline-video demo" id="' + box + '" hidden></div>' : "") + "</div>";
   }
   function demoBlock(id) {
@@ -572,7 +590,19 @@
     return '<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + "?autoplay=1&mute=1&loop=1&playlist=" + encodeURIComponent(id) + '&playsinline=1&rel=0&modestbranding=1" title="' + esc(v.t || "Exercise demo") + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>' +
       '<div class="vcap">Muted, looping demo' + (v.t ? " · " + esc(v.t) + ' <span class="muted">— ' + esc(v.c) + "</span>" : "") + ' · <a href="https://www.youtube.com/watch?v=' + esc(id) + '" target="_blank" rel="noopener">open on YouTube</a></div>';
   }
+  function doneCard(plan, c, dateStr, dr, dkey) {
+    const e = effEx(dateStr, c), n = setsFor(plan, c, e), vals = (dr.sets || {})[c.slot] || [], nxt = nextStep(e), tr = TRACK[e.track];
+    const sum = vals.slice(0, n).map(v => v + (e.type === "hold" ? "s" : "")).join(" · ");
+    let h = '<article class="wcard folded" data-slot="' + c.slot + '"><button class="dline" data-act="toggle-done" data-key="' + esc(dkey) + '" aria-expanded="false" aria-label="' + esc(e.name) + ', done. Show details">' +
+      '<span class="dtick">✓</span><span class="dname">' + esc(e.name) + '</span><span class="dsum">' + esc(sum) + '</span><span class="dchev" aria-hidden="true">▸</span></button>';
+    if (levelPending(plan, c, dateStr)) h += '<div class="levelup"><span>🎉 Goal hit! ' + (nxt ? "Ready to move up to <b>" + esc(nxt.name) + "</b>?" : "That’s the top of the " + esc(tr.name) + " path!") + "</span>" +
+      '<button class="btn primary small" data-act="levelup" data-date="' + dateStr + '" data-ex="' + e.id + '">' + (nxt ? "Move up" : "Mark mastered") + '</button><span class="muted small">or stay and own it another session</span></div>';
+    else if ((dr.levelUps || []).includes(e.id)) h += '<div class="dnote">⬆️ Moved up' + (nxt ? " — next time: " + esc(nxt.name) : " — path mastered!") + "</div>";
+    return h + "</article>";
+  }
   function exCard(plan, c, dateStr, dr) {
+    const dkey = dateStr + "|" + c.slot, finished = cardDone(plan, c, dateStr);
+    if (finished && !openDone.has(dkey)) return doneCard(plan, c, dateStr, dr, dkey);
     const e = effEx(dateStr, c), swapped = e.id !== c.ex;
     const n = setsFor(plan, c, e), rest = restFor(plan, c, e);
     const A = aimsFor(e, n, dateStr), vals = (dr.sets || {})[c.slot] || [];
@@ -600,7 +630,8 @@
       const b = EX[c.backoff], bv = ((dr.sets || {})[c.slot + "-bo"] || [])[0];
       h += '<div class="backoff"><span>+ Back-off set: <a href="#/ex/' + b.id + '">' + esc(b.name) + '</a>, max clean ' + unit(b) + '</span><button class="set mini' + (bv != null ? " done" : "") + '" data-act="set" data-date="' + dateStr + '" data-slot="' + c.slot + '-bo" data-k="0" data-aim="' + b.target + '">' + (bv != null ? bv + " ✓" : "log") + "</button></div>";
     }
-    h += '<div class="wact"><button class="btn small ghost" data-act="toggle-how" data-slot="' + c.slot + '">How to ▾</button>';
+    h += '<div class="wact"><button class="btn small ghost" data-act="toggle-how" data-slot="' + c.slot + '">How to ▾</button>' +
+      (finished ? '<button class="btn small ghost" data-act="toggle-done" data-key="' + esc(dkey) + '">Fold ▴</button>' : "");
     const pv = prevStep(e), nx = nextStep(e);
     if (pv && equipOk(pv)) h += '<button class="btn small ghost" data-act="swap" data-date="' + dateStr + '" data-slot="' + c.slot + '" data-ex="' + pv.id + '" title="' + esc(pv.name) + '">Easier</button>';
     if (nx && equipOk(nx) && reqMet(nx)) h += '<button class="btn small ghost" data-act="swap" data-date="' + dateStr + '" data-slot="' + c.slot + '" data-ex="' + nx.id + '" title="' + esc(nx.name) + '">Harder</button>';
@@ -920,6 +951,7 @@
       }
       case "timer-add": if (timer && timer.kind === "rest") timer.end += 15000; tick(); break;
       case "timer-close": stopTimer(); break;
+      case "toggle-done": { const k = t.dataset.key; if (openDone.has(k)) openDone.delete(k); else openDone.add(k); rerender(); break; }
       case "toggle-how": { const box = $("#how-" + t.dataset.slot); if (box) { box.hidden = !box.hidden; $$('[data-act="toggle-how"][data-slot="' + t.dataset.slot + '"]').forEach(b => { if (b.classList.contains("btn")) b.textContent = box.hidden ? "How to ▾" : "Hide ▴"; }); } break; }
       case "play": { const id = t.dataset.vid, wrap = t.closest(".video"); wrap.querySelector(".vplay").outerHTML = '<div class="vframe"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&modestbranding=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'; break; }
       case "demo": { const box = document.getElementById(t.dataset.box); if (box) { if (box.hidden) { box.innerHTML = demoBlock(t.dataset.vid); box.hidden = false; } else { box.hidden = true; box.innerHTML = ""; } } break; }

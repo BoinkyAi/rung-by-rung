@@ -322,3 +322,19 @@ label.day input { position: absolute; opacity: 0; pointer-events: none; }
 h3.subsec { font-size: 1rem; margin: 14px 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 h3.subsec .sub { font-size: .82rem; color: var(--muted); font-weight: 600; }
 @media (max-width: 600px) { .cthumb { width: 76px; } }
+
+/* finished items fold to one line (tap to open again) */
+.check.folded { align-items: center; padding: 6px 10px; }
+.check.folded .cbox { width: 26px; height: 26px; }
+.dline { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 4px 2px; min-height: 36px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.dline .dname { flex: 1; min-width: 0; font-weight: 650; }
+.dline .dsum, .secdone .dsum { color: var(--muted); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.dtick { color: var(--ok); font-weight: 900; }
+.dchev { color: var(--muted); }
+.wcard.folded { padding: 6px 12px; background: var(--ok-soft); border-color: transparent; box-shadow: none; }
+.wcard.folded .levelup { margin: 4px 0 8px; background: var(--surface); }
+.dnote { font-size: .85rem; color: var(--muted); padding: 0 2px 6px 26px; }
+.secdone { display: flex; align-items: center; gap: 10px; width: 100%; margin: 16px 0 6px; padding: 10px 14px; border-radius: 12px; border: 1px dashed var(--ok); background: var(--ok-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.secdone .secname { flex: 1; font-weight: 750; font-size: 1.05rem; }
+.linkbtn.fold { display: block; margin: -6px 0 8px; font-size: .85rem; }
+.foldbtn { flex: none; align-self: center; background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
