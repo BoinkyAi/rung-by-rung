@@ -51,6 +51,9 @@
   const FALLBACK = { pull: "row", dip: "push", hspush: "push" };
   /* cool-down items that repeat a mobility-path step */
   const MOB_DUP = { "deep-squat-hold": "c-squat", "ladder-hamstring-stretch": "c-hamstring", "shoulder-opener": "c-shoulder" };
+  /* warm-up / cool-down / finisher items that are the same move as an exercise card: never both on one day */
+  const SAME_MOVE = { "w-hang": "dead-hang", "c-hang": "dead-hang", "fin-hang": "dead-hang", "w-scap-pull": "scapular-pulls", "w-shoulder-opener": "shoulder-opener" };
+  const repeats = (id, dup) => !!(SAME_MOVE[id] && dup && dup.has(SAME_MOVE[id]));
 
   /* ---------------- state ---------------- */
   const KEY = "rungbyrung.v1";
@@ -229,10 +232,13 @@
     const bal = cfg.balance && s.equip.slackboard ? accCard("b-", "balance", used) : null;
 
     const mob = pickForTrack("mobility");
-    const warm = chooseWarm(skills, mains.concat(abs, extra), cfg.warm, rng);
-    const cool = chooseCool(cfg.cool, rng, mob && MOB_DUP[mob.ex.id] ? [MOB_DUP[mob.ex.id]] : []);
+    const dup = new Set();
+    skills.concat(mains, abs, extra, bal ? [bal] : []).forEach(c => { dup.add(c.ex); if (c.backoff) dup.add(c.backoff); });
+    if (mob) dup.add(mob.ex.id);
+    const warm = chooseWarm(skills, mains.concat(abs, extra), cfg.warm, rng, dup);
+    const cool = chooseCool(cfg.cool, rng, (mob && MOB_DUP[mob.ex.id] ? [MOB_DUP[mob.ex.id]] : []).concat(D.COOLDOWNS.filter(c => repeats(c.id, dup)).map(c => c.id)));
     const foot = s.footcare ? chooseFoot(1, rng) : [];
-    const fin = (s.minutes >= 50 || (s.minutes > 20 && rng() < 0.5)) ? chooseFinisher(mains, rng) : null;
+    const fin = (s.minutes >= 50 || (s.minutes > 20 && rng() < 0.5)) ? chooseFinisher(mains, rng, dup) : null;
     return { v: PLAN_V, date: dateStr, kind: "train", key: P.key, name: P.name, style, minutes: s.minutes, skills, mains, abs, extra, bal, calf,
       mob: mob ? { slot: "mob", track: "mobility", ex: mob.ex.id } : null, warm, cool, foot, fin, notes };
   }
@@ -255,15 +261,16 @@
     if (count > 1 && others.length) out.push(others[seq % others.length]);
     return out.map((tr, i) => ({ slot: "s" + i, track: tr, ex: pickForTrack(tr).ex.id }));
   }
-  function chooseWarm(skills, list, count, rng) {
+  function chooseWarm(skills, list, count, rng, dup) {
     const tracks = new Set(list.map(m => m.track).concat(skills.map(x => x.track)));
     const has = l => l.some(t => tracks.has(t));
     const eq = S.settings.equip, foot = !!S.settings.footcare;
-    const avail = w => (!w.ladder || eq.ladder || ((w.id === "w-hang" || w.id === "w-scap-pull") && eq.bar)) && (!w.equip || eq[w.equip]) && !(foot && w.impact);
+    const avail = w => !repeats(w.id, dup) && (!w.ladder || eq.ladder || ((w.id === "w-hang" || w.id === "w-scap-pull") && eq.bar)) && (!w.equip || eq[w.equip]) && !(foot && w.impact);
     const starts = ["w-walkpad", "w-jacks", "w-march"];
     const must = [eq.walkpad ? "w-walkpad" : (foot ? "w-march" : "w-jacks")];
     if (has(["push", "hspush", "dip", "handstand", "planche", "flag", "core", "abs"])) must.push("w-wrists");
-    if (has(["pull", "row", "frontlever", "backlever", "muscleup", "flag"]) && avail(WARM["w-hang"])) must.push("w-hang");
+    /* pull primer: the ladder hang, or scap pulls when today's workout already has a dead hang */
+    if (has(["pull", "row", "frontlever", "backlever", "muscleup", "flag"])) { const pr = ["w-hang", "w-scap-pull"].find(id => avail(WARM[id])); if (pr) must.push(pr); }
     if (has(["squat", "hinge", "glutes"])) must.push(eq.ladder ? (rng() < 0.5 ? "w-squat-sway" : "w-leg-swings") : "w-good-morning");
     const rest = shuffled(D.WARMUPS.filter(w => avail(w) && !must.includes(w.id) && !starts.includes(w.id) && w.id !== "w-ankles"), rng).map(w => w.id);
     const ids = must.concat(rest).slice(0, Math.max(count, must.length));
@@ -280,7 +287,7 @@
     const eq = S.settings.equip;
     return shuffled(D.FOOTCARE.filter(f => !f.equip || eq[f.equip]), rng).slice(0, count).map(f => f.id);
   }
-  function chooseFinisher(mains, rng) {
+  function chooseFinisher(mains, rng, dup) {
     const opts = [];
     const m = mains.find(x => ["push", "pull", "squat", "dip", "row"].includes(x.track));
     if (m) {
@@ -288,7 +295,7 @@
       if (p.type === "reps" && equipOk(p)) opts.push({ id: "fin-ladder", title: "Rep ladder", ex: p.id, vid: p.vid,
         text: "Climb 1-2-3-4-5 reps of " + p.name + ", resting about 15 seconds between rungs. Reached 5 with good form? Climb back down 4-3-2-1." });
     }
-    if (S.settings.equip.ladder || S.settings.equip.bar) opts.push({ id: "fin-hang", title: "Hang accumulation", vid: "no_ZdiJsLu4", text: "Collect 90 seconds of dead hang from the ladder or bar in as few sets as possible." });
+    if ((S.settings.equip.ladder || S.settings.equip.bar) && !repeats("fin-hang", dup)) opts.push({ id: "fin-hang", title: "Hang accumulation", vid: "no_ZdiJsLu4", text: "Collect 90 seconds of dead hang from the ladder or bar in as few sets as possible." });
     opts.push({ id: "fin-hollow", title: "Hollow-body accumulation", vid: "LlDNef_Ztsc", text: "Collect 2 minutes of hollow hold (or plank) in as few sets as possible." });
     if (S.settings.equip.walkpad) opts.push({ id: "fin-walk", title: "Walking-pad finisher", vid: "1fbUlzz2zfY", text: "10 minutes of brisk walking to finish — easy on the joints and good for recovery." });
     return opts[Math.floor(rng() * opts.length)];
@@ -307,8 +314,18 @@
   }
   function planFor(dateStr) {
     const fz = S.plans[dateStr];
-    if (fz && fz.v === PLAN_V) return fz;
-    return genPlan(dateStr);
+    return tidy(fz && fz.v === PLAN_V ? fz : genPlan(dateStr), dateStr);
+  }
+  function tidy(plan, dateStr) {
+    /* Saved plans (and swaps) can still pair a dead hang with the ladder hang: hide the repeat at display time.
+       The saved plan, sets and ticks are never changed, and an item already ticked stays visible. */
+    if (plan.kind !== "train") return plan;
+    const dup = new Set(), ck = (S.drafts[dateStr] || {}).check || {};
+    cards(plan).forEach(c => { const e = effEx(dateStr, c); if (e) dup.add(e.id); if (c.backoff) dup.add(c.backoff); });
+    const keep = id => ck[id] || !repeats(id, dup);
+    const warm = plan.warm.filter(keep), cool = plan.cool.filter(keep), fin = plan.fin && !keep(plan.fin.id) ? null : plan.fin;
+    if (warm.length === plan.warm.length && cool.length === plan.cool.length && fin === plan.fin) return plan;
+    return Object.assign({}, plan, { warm, cool, fin });
   }
   function freeze(dateStr) { if (!S.plans[dateStr]) { S.plans[dateStr] = genPlan(dateStr); } }
   function cards(plan) { return plan.skills.concat(plan.mains, plan.abs || [], plan.extra || [], plan.bal ? [plan.bal] : [], plan.mob ? [plan.mob] : []); }
